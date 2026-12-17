@@ -12,7 +12,7 @@ tap_id btnRate3;     shot 06_result_3 3
 tap_id btnShare;     shot 07_share_chooser 4
 back
 tap_id btnFragments; shot 08_catalog_fragment 3
-tap_text "Місто";    shot 09_detail_fragment 3
+tap_text "МІСТО";    shot 09_detail_fragment 3
 tap_id btnLike; tap_id btnLike; shot 10_likes 2
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
