@@ -1,0 +1,70 @@
+name: Run apps on Android emulator
+
+on:
+  workflow_dispatch:
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [ hello, afv, library ]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: library
+          MYSQL_USER: library
+          MYSQL_PASSWORD: library
+        ports: [ "3306:3306" ]
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build ${{ matrix.project }}
+        working-directory: ${{ matrix.project }}
+        run: gradle assembleDebug
+
+      - name: Start backend (library only)
+        if: matrix.project == 'library'
+        working-directory: library/backend
+        run: |
+          pip install -r requirements.txt
+          nohup python app.py > ../../backend.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:5000/api/books && break; sleep 2; done
+          mkdir -p ../../shots
+          bash test_api.sh > ../../shots/api_test.txt 2>&1
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_4
+          disable-animations: true
+          script: bash .github/scripts/${{ matrix.project }}.sh
+
+      - name: Collect backend log
+        if: always() && matrix.project == 'library'
+        run: cp backend.log shots/ || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.project }}
+          path: shots/
