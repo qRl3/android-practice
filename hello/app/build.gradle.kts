@@ -1,0 +1,25 @@
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "ua.pkng.shcherban"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "ua.pkng.shcherban"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+}
